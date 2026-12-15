@@ -1,0 +1,27 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack
+        run: unzip -q MoyaShkola.zip
+      - name: Generate project
+        working-directory: MoyaShkola
+        run: brew install xcodegen && xcodegen generate
+      - name: Build (unsigned)
+        working-directory: MoyaShkola
+        run: |
+          xcodebuild -project MoyaShkola.xcodeproj -scheme MoyaShkola \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/MoyaShkola.app Payload/
+          zip -r MoyaShkola.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MoyaShkola-ipa
+          path: MoyaShkola/MoyaShkola.ipa
